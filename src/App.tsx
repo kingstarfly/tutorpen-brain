@@ -136,6 +136,7 @@ export function App() {
           <button
             className="ghost"
             aria-pressed={judge}
+            aria-label={judge ? 'Hide judge view' : 'Judge view'}
             onClick={() => setJudge((j) => !j)}
             title="Show or hide how the Brain worked"
           >
