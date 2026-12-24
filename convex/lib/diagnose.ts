@@ -88,7 +88,7 @@ const hintTemplates: Record<MisconceptionId, string> = {
   ignored_second_constraint:
     'Your numbers fit one clue. Which other clue in the question can you test them against?',
   arithmetic_slip:
-    'Your method fits. Try the circled line again slowly: does it balance when you check it another way?',
+    'Try the circled line again slowly: does it balance when you check it another way?',
   none: 'Every calculation I could check on your page balances. Can you tell me why you chose your first step?',
 };
 
