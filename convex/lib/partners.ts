@@ -180,6 +180,7 @@ const groundingQueries: Record<MisconceptionId, string> = {
   none: 'Singapore MOE primary mathematics syllabus mathematical reasoning',
 };
 
+/** `apiKey` "keyless" uses Firecrawl's rate-limited free tier, which takes no Authorization header. */
 export async function firecrawlGrounding(
   apiKey: string,
   misconception: MisconceptionId,
@@ -187,7 +188,7 @@ export async function firecrawlGrounding(
   const response = await fetch('https://api.firecrawl.dev/v2/search', {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      ...(apiKey === 'keyless' ? {} : { Authorization: `Bearer ${apiKey}` }),
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({ query: groundingQueries[misconception], limit: 5 }),
