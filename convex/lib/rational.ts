@@ -54,7 +54,14 @@ export const SAFE_EXPRESSION = /^[0-9+\-*/(). ]{1,200}$/;
  */
 export function normalizeExpression(raw: string): string | null {
   let s = raw.trim();
-  for (const [k, v] of Object.entries(VULGAR)) s = s.split(k).join(v);
+  for (const [k, v] of Object.entries(VULGAR)) {
+    // A mixed number ("1½") is the whole plus the fraction, not a product.
+    s = s.replace(
+      new RegExp(`(\\d+)\\s*${k}`, 'g'),
+      (_m, whole: string) => `(${whole}+${v.slice(1, -1)})`,
+    );
+    s = s.split(k).join(v);
+  }
   s = s
     .replace(/[×✕·]/g, '*')
     .replace(/(?<=[\d)\s])[xX](?=[\s(\d])/g, '*')
@@ -62,7 +69,7 @@ export function normalizeExpression(raw: string): string | null {
     .replace(/[−–—]/g, '-')
     .replace(/\bof\b/gi, '*')
     .replace(/[$,]/g, '')
-    .replace(/(\d)\s*%/g, '($1/100)')
+    .replace(/(\d+(?:\.\d+)?)\s*%/g, '($1/100)')
     .replace(/\s+/g, ' ')
     .trim();
   return SAFE_EXPRESSION.test(s) && /\d/.test(s) ? s : null;

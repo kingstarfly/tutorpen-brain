@@ -190,3 +190,12 @@ describe('verifier engines', () => {
     ).toEqual([{ id: 'y', value: null, ok: false }]);
   });
 });
+
+describe('notation a pupil really writes', () => {
+  it('reads whole percentages and mixed numbers', () => {
+    expect(checkEquation('25% of 80 = 20').status).toBe('true');
+    expect(checkEquation('1½ + 1½ = 3').status).toBe('true');
+    expect(checkEquation('2 ¼ − ¼ = 2').status).toBe('true');
+    expect(checkEquation('½ of 48 = 24').status).toBe('true');
+  });
+});
