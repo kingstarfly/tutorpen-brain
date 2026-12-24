@@ -395,6 +395,7 @@ export const run = internalAction({
               misconception: d.misconception,
               memory: source,
               record,
+              worksheetId,
             });
             state.seenBefore = Math.max(counted, recalled);
             state.recallSource = source;

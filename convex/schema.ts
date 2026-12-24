@@ -75,7 +75,9 @@ export default defineSchema({
     ),
     analysis: v.optional(analysis),
     error: v.optional(v.string()),
-  }).index('by_learner', ['learnerKey']),
+  })
+    .index('by_learner', ['learnerKey'])
+    .index('by_storage', ['storageId']),
 
   // One row per agent step, written as the Mastra workflow runs, so the
   // pipeline panel updates live through a reactive query.

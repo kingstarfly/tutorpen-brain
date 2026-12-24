@@ -3,7 +3,7 @@
 import { v } from 'convex/values';
 import { internalMutation, internalQuery } from './_generated/server';
 import { analysis, misconceptionId } from './schema';
-import { DEFAULT_BUDGET_MICRO_USD } from './lib/models';
+import { budgetMicroUsd } from './lib/models';
 
 export const begin = internalMutation({
   args: { worksheetId: v.id('worksheets') },
@@ -68,8 +68,7 @@ export const finish = internalMutation({
 export const reserve = internalMutation({
   args: { microUsd: v.number(), sample: v.boolean() },
   handler: async (ctx, args) => {
-    const budget =
-      Number(process.env.BUDGET_MICRO_USD) || DEFAULT_BUDGET_MICRO_USD;
+    const budget = budgetMicroUsd(process.env.BUDGET_MICRO_USD);
     const limit = args.sample ? budget / 2 : budget;
     const row = await ctx.db
       .query('ledger')
@@ -135,6 +134,8 @@ export const sight = internalMutation({
     misconception: misconceptionId,
     memory: v.union(v.literal('supermemory'), v.literal('convex')),
     record: v.boolean(),
+    /** Recording is skipped if this page was deleted meanwhile, so "forget" stays forgotten. */
+    worksheetId: v.optional(v.id('worksheets')),
   },
   handler: async (ctx, args) => {
     const row = await ctx.db
@@ -147,6 +148,8 @@ export const sight = internalMutation({
       .unique();
     const before = row?.seen ?? 0;
     if (!args.record) return before;
+    if (args.worksheetId && !(await ctx.db.get('worksheets', args.worksheetId)))
+      return before;
     if (row)
       await ctx.db.patch('radar', row._id, {
         seen: before + 1,
@@ -214,6 +217,20 @@ export const purge = internalMutation({
       for (const t of twins) await ctx.db.delete('twins', t._id);
       await ctx.storage.delete(w.storageId);
       await ctx.db.delete('worksheets', w._id);
+    }
+    // Uploads that never became a worksheet (rejected or abandoned).
+    const files = await ctx.db.system
+      .query('_storage')
+      .withIndex('by_creation_time', (q) =>
+        q.lt('_creationTime', Date.now() - 60 * 60 * 1000),
+      )
+      .take(100);
+    for (const file of files) {
+      const used = await ctx.db
+        .query('worksheets')
+        .withIndex('by_storage', (q) => q.eq('storageId', file._id))
+        .first();
+      if (!used) await ctx.storage.delete(file._id);
     }
   },
 });

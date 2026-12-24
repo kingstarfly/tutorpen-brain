@@ -3,7 +3,7 @@ import { internal } from './_generated/api';
 import { mutation, query } from './_generated/server';
 import { misconceptions } from './lib/concepts';
 import { eq, parseRational } from './lib/rational';
-import { DEFAULT_BUDGET_MICRO_USD } from './lib/models';
+import { budgetMicroUsd } from './lib/models';
 
 // No login wall: the browser holds a random key that scopes everything it can
 // read or write. It is a capability, not an identity.
@@ -32,13 +32,20 @@ export const submit = mutation({
   },
   handler: async (ctx, args) => {
     assertKey(args.learnerKey);
+    // One upload backs one worksheet: a photo already in use cannot be
+    // attached again, or deleted, by someone who learns its id.
+    const taken = await ctx.db
+      .query('worksheets')
+      .withIndex('by_storage', (q) => q.eq('storageId', args.storageId))
+      .first();
+    if (taken) throw new Error('That photo has already been submitted.');
     const file = await ctx.db.system.get('_storage', args.storageId);
     if (
       !file ||
       file.size > MAX_BYTES ||
       !IMAGE_TYPES.includes(file.contentType ?? '')
     ) {
-      await ctx.storage.delete(args.storageId);
+      // The hourly purge removes the rejected file; a delete here would roll back with the throw.
       throw new Error('Please upload a JPEG, PNG or WebP photo under 4 MB.');
     }
     const recent = await ctx.db
@@ -50,7 +57,6 @@ export const submit = mutation({
       )
       .take(DAILY_LIMIT);
     if (recent.length >= DAILY_LIMIT) {
-      await ctx.storage.delete(args.storageId);
       throw new Error('That is enough pages for today. Come back tomorrow.');
     }
     const worksheetId = await ctx.db.insert('worksheets', {
@@ -197,8 +203,7 @@ export const stack = query({
       .query('ledger')
       .withIndex('by_key', (q) => q.eq('key', 'models'))
       .unique();
-    const budget =
-      Number(process.env.BUDGET_MICRO_USD) || DEFAULT_BUDGET_MICRO_USD;
+    const budget = budgetMicroUsd(process.env.BUDGET_MICRO_USD);
     return {
       anthropic: !!process.env.ANTHROPIC_API_KEY,
       daytona: !!process.env.DAYTONA_API_KEY,
