@@ -133,7 +133,7 @@ test('memory recurs across pages, sound work is left alone, and data can be dele
   );
 
   await page.getByRole('button', { name: /Lina’s beads/ }).click();
-  await expect(page.getByTestId('hint')).toContainText('Why did you', {
+  await expect(page.getByTestId('hint')).toContainText('balances', {
     timeout: 45_000,
   });
   await expect(page.getByTestId('callout-look')).toHaveCount(0);

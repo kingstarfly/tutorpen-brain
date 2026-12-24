@@ -20,12 +20,15 @@ export default defineConfig({
     ? undefined
     : [
         {
-          command: 'CONVEX_AGENT_MODE=anonymous npx convex dev',
+          // Push functions once before serving, so no test meets an empty backend.
+          command:
+            'CONVEX_AGENT_MODE=anonymous npx convex dev --once && CONVEX_AGENT_MODE=anonymous npx convex dev --tail-logs disable',
           url: 'http://127.0.0.1:3210/version',
           reuseExistingServer: !process.env.CI,
           timeout: 180_000,
         },
         {
+          env: { VITE_CONVEX_URL: 'http://127.0.0.1:3210' },
           command: 'pnpm exec vite --host 127.0.0.1 --port 5173 --strictPort',
           url: 'http://127.0.0.1:5173',
           reuseExistingServer: !process.env.CI,

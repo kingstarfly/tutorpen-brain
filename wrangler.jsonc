@@ -1,0 +1,9 @@
+{
+  // Static Studio only. The backend is Convex; no secrets live here.
+  "name": "tutorpen-brain",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application",
+  },
+}
