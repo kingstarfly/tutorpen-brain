@@ -6,6 +6,7 @@ import { defineConfig, devices } from '@playwright/test';
 const live = process.env.TUTORPEN_TEST_URL;
 export default defineConfig({
   testDir: './tests/browser',
+  globalSetup: './tests/browser/ready.ts',
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -20,9 +21,7 @@ export default defineConfig({
     ? undefined
     : [
         {
-          // Push functions once before serving, so no test meets an empty backend.
-          command:
-            'CONVEX_AGENT_MODE=anonymous npx convex dev --once && CONVEX_AGENT_MODE=anonymous npx convex dev --tail-logs disable',
+          command: 'CONVEX_AGENT_MODE=anonymous npx convex dev',
           url: 'http://127.0.0.1:3210/version',
           reuseExistingServer: !process.env.CI,
           timeout: 180_000,
