@@ -89,7 +89,7 @@ const hintTemplates: Record<MisconceptionId, string> = {
     'Your numbers fit one clue. Which other clue in the question can you test them against?',
   arithmetic_slip:
     'Your method fits. Try the circled line again slowly: does it balance when you check it another way?',
-  none: 'Your working balances at every line. Can you tell me why you chose your first step?',
+  none: 'Every calculation I could check on your page balances. Can you tell me why you chose your first step?',
 };
 
 /** A model-written hint may point; it may not calculate or introduce numbers. */
@@ -173,7 +173,10 @@ export function diagnose(reading: Reading): Diagnosis {
       const tested = lines.some(
         (l) =>
           l.verdict.status !== 'unparsed' &&
-          l.verdict.sides.some((side) => eq(evaluate(side), total)),
+          // A worked sum, not a bare number that happens to match.
+          l.verdict.sides.some(
+            (side) => /[+*]/.test(side) && eq(evaluate(side), total),
+          ),
       );
       if (!tested) {
         missedTotal = true;
@@ -236,8 +239,10 @@ export function diagnose(reading: Reading): Diagnosis {
     ? 'I cannot read this page clearly enough to help yet. Could you retake the photo closer, with the whole working in view?'
     : misconception === 'none' && !proven
       ? 'I could not check this working against the question, so I will not guess. Which step would you like to talk through?'
-      : misconception === 'none'
-        ? hintTemplates.none
+      : misconception === 'none' ||
+          // The verifier overruled the reader, so the reader's question is about something else.
+          misconception !== reading.misconception
+        ? hintTemplates[misconception]
         : (pointing ?? hintTemplates[misconception]);
 
   const callouts: Diagnosis['callouts'] = [];

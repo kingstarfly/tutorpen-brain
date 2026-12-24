@@ -146,6 +146,7 @@ describe('diagnosis is decided by the verifier, not the model', () => {
     );
     expect(d.misconception).toBe('arithmetic_slip');
     expect(d.firstWrongLine).toBe(2);
+    expect(d.hint).toBe(d.hint.replace(/whole|remainder|left/i, ''));
   });
 
   it('does not claim the total was ignored when the working tests it', () => {
@@ -272,6 +273,7 @@ describe('vision router', () => {
   });
   it('treats a zero cap as zero, not as the default', () => {
     expect(budgetMicroUsd('0')).toBe(0);
+    expect(budgetMicroUsd('-5')).toBe(0);
     expect(budgetMicroUsd(undefined)).toBe(3_000_000);
     expect(budgetMicroUsd('abc')).toBe(3_000_000);
   });
