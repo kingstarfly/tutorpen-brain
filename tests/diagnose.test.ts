@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { diagnose, safeHint, type Reading } from '../convex/lib/diagnose';
 import { samples } from '../convex/lib/samples';
 import {
+  budgetMicroUsd,
   routeReader,
   shouldEscalate,
   costMicroUsd,
@@ -110,6 +111,59 @@ describe('diagnosis is decided by the verifier, not the model', () => {
     expect(d.callouts).toHaveLength(2);
   });
 
+  it('ignores a slip the pupil crossed out', () => {
+    const d = diagnose(
+      page({
+        lines: [
+          { text: '60 ÷ 5 = 13', box, struck: true },
+          ...lines(
+            '60 ÷ 5 = 12',
+            '60 − 12 = 48',
+            '48 ÷ 3 = 16',
+            '48 − 16 = 32',
+          ),
+        ],
+        pupilAnswer: '32',
+      }),
+    );
+    expect(d.misconception).toBe('none');
+    expect(d.callouts.every((c) => c.tone === 'sound')).toBe(true);
+  });
+
+  it('a line that does not balance explains a trap-valued answer first', () => {
+    // 48 ÷ 3 written as 20 gives 28, the same number as the misconception.
+    const d = diagnose(
+      page({
+        lines: lines(
+          '60 ÷ 5 = 12',
+          '60 − 12 = 48',
+          '48 ÷ 3 = 20',
+          '48 − 20 = 28',
+        ),
+        pupilAnswer: '28',
+        misconception: 'fraction_of_remainder_vs_whole',
+      }),
+    );
+    expect(d.misconception).toBe('arithmetic_slip');
+    expect(d.firstWrongLine).toBe(2);
+  });
+
+  it('does not claim the total was ignored when the working tests it', () => {
+    const d = diagnose(
+      page({
+        concept: 'two_kinds_total',
+        numbers: [9, 26, 4, 2],
+        question:
+          'A farmer has 9 goats and hens. They have 26 legs. How many goats?',
+        lines: lines('5 + 4 = 9', '5 × 4 + 4 × 2 = 28'),
+        pupilAnswer: '5',
+        misconception: 'ignored_second_constraint',
+        firstWrongLine: 1,
+      }),
+    );
+    expect(d.misconceptionProven).toBe(false);
+  });
+
   it('proves a guess that fits the count but not the total', () => {
     const d = diagnose(samples.find((s) => s.id === 'farm')!.recorded);
     expect(d.misconception).toBe('ignored_second_constraint');
@@ -215,6 +269,11 @@ describe('vision router', () => {
     expect(shouldEscalate('deepReader', { uncertain: true, lines: [] })).toBe(
       false,
     );
+  });
+  it('treats a zero cap as zero, not as the default', () => {
+    expect(budgetMicroUsd('0')).toBe(0);
+    expect(budgetMicroUsd(undefined)).toBe(3_000_000);
+    expect(budgetMicroUsd('abc')).toBe(3_000_000);
   });
   it('prices usage in micro-dollars', () => {
     expect(

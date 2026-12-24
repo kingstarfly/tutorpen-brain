@@ -5,9 +5,9 @@ export const READER_SYSTEM = `You are the reader for TutorPen, a respectful Sing
 Your job is to read, not to calculate. A separate deterministic verifier does all arithmetic, so never compute or correct numbers yourself.
 
 1. question: transcribe the printed question exactly.
-2. lines: transcribe each handwritten working line exactly as written, including wrong numbers and crossed-out trials, top to bottom. For each give box = [x, y, w, h], the line's bounding box as fractions of the full image width and height (x,y = top-left corner, 0..1). Boxes must hug the handwriting.
+2. lines: transcribe each handwritten working line exactly as written, including wrong numbers and crossed-out trials, top to bottom. Set struck = true on a line the pupil crossed out. For each give box = [x, y, w, h], the line's bounding box as fractions of the full image width and height (x,y = top-left corner, 0..1). Boxes must hug the handwriting.
 3. concept and numbers, copied from the printed question only:
-   - fraction_of_remainder: a fraction of a whole is taken, then a fraction of the remainder. numbers = [whole, firstNumerator, firstDenominator, secondNumerator, secondDenominator].
+   - fraction_of_remainder: a fraction of a whole is taken, then a fraction of the remainder, and the question asks how much is left at the end. If it asks for anything else (for example the second share), use other. numbers = [whole, firstNumerator, firstDenominator, secondNumerator, secondDenominator].
    - two_kinds_total: two kinds of things with a combined count and a combined total. numbers = [count, total, perFirstKind, perSecondKind], where the first kind is the one the question asks for.
    - expression: a bare calculation. Put it in expression using only digits and + - * / ( ).
    - other: anything else. numbers = [].

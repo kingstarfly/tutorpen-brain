@@ -20,6 +20,8 @@ export const ReadingSchema = z.object({
       z.object({
         text: z.string().max(160),
         box: z.array(unit).length(4),
+        /** The pupil crossed this line out: abandoned work, never a slip. */
+        struck: z.boolean().optional(),
       }),
     )
     .max(14),
@@ -124,7 +126,9 @@ export function diagnose(reading: Reading): Diagnosis {
   const lines = reading.lines
     .filter((l) => l.text.trim())
     .map((l) => {
-      const verdict = checkEquation(l.text);
+      const verdict = l.struck
+        ? ({ status: 'unparsed' } as const)
+        : checkEquation(l.text);
       return { text: l.text.trim(), box: clampBox(l.box), verdict };
     });
   const spec = specFromReading(reading);
@@ -163,9 +167,18 @@ export function diagnose(reading: Reading): Diagnosis {
       guess <= spec.count &&
       !eq(pupil, solution.answer)
     ) {
-      missedTotal = true;
       const expr = `${guess} * ${spec.perA} + ${spec.count - guess} * ${spec.perB}`;
-      checks.push({ id: 'pupil.total', expr, expected: show(evaluate(expr)) });
+      const total = evaluate(expr);
+      // If the working already computes that total, the clue was tested.
+      const tested = lines.some(
+        (l) =>
+          l.verdict.status !== 'unparsed' &&
+          l.verdict.sides.some((side) => eq(evaluate(side), total)),
+      );
+      if (!tested) {
+        missedTotal = true;
+        checks.push({ id: 'pupil.total', expr, expected: show(total) });
+      }
     }
   }
 
@@ -194,6 +207,12 @@ export function diagnose(reading: Reading): Diagnosis {
     misconception = 'none';
     proven = true;
     firstWrongLine = null;
+  } else if (firstFalse >= 0) {
+    // A line that does not balance is certain; it explains a wrong answer
+    // before any misconception does.
+    misconception = 'arithmetic_slip';
+    proven = true;
+    firstWrongLine = firstFalse;
   } else if (solution?.trap && pupil && trapValue && eq(pupil, trapValue)) {
     misconception = solution.trap.misconception;
     proven = true;
@@ -202,10 +221,6 @@ export function diagnose(reading: Reading): Diagnosis {
     misconception = 'ignored_second_constraint';
     proven = true;
     firstWrongLine ??= lines.length - 1;
-  } else if (firstFalse >= 0) {
-    misconception = 'arithmetic_slip';
-    proven = true;
-    firstWrongLine = firstFalse;
   } else if (misconception === 'arithmetic_slip' || firstWrongLine === null) {
     // The model claims a slip no line shows, or names no line: not enough to point.
     misconception = 'none';
@@ -221,7 +236,9 @@ export function diagnose(reading: Reading): Diagnosis {
     ? 'I cannot read this page clearly enough to help yet. Could you retake the photo closer, with the whole working in view?'
     : misconception === 'none' && !proven
       ? 'I could not check this working against the question, so I will not guess. Which step would you like to talk through?'
-      : (pointing ?? hintTemplates[misconception]);
+      : misconception === 'none'
+        ? hintTemplates.none
+        : (pointing ?? hintTemplates[misconception]);
 
   const callouts: Diagnosis['callouts'] = [];
   if (!unreadable) {
