@@ -17,13 +17,13 @@ pnpm dev                                     # http://localhost:5173
 Press **Judge Demo**. It works with no keys. To turn partners on, set any of
 these on the Convex deployment (`npx convex env set NAME value`), never in Git:
 
-| Variable              | Enables                                  |
-| --------------------- | ---------------------------------------- |
-| `ANTHROPIC_API_KEY`   | Live reading of uploaded photos          |
-| `DAYTONA_API_KEY`     | SymPy verification in a Daytona sandbox  |
-| `SUPERMEMORY_API_KEY` | Long-term misconception memory           |
-| `FIRECRAWL_API_KEY`   | Live MOE/SEAB grounding                  |
-| `BUDGET_MICRO_USD`    | Model spend cap (default 3000000 = US$3) |
+| Variable              | Enables                                                        |
+| --------------------- | -------------------------------------------------------------- |
+| `ANTHROPIC_API_KEY`   | Live reading of uploaded photos                                |
+| `DAYTONA_API_KEY`     | SymPy verification in a Daytona sandbox                        |
+| `SUPERMEMORY_API_KEY` | Long-term misconception memory                                 |
+| `FIRECRAWL_API_KEY`   | Live MOE/SEAB grounding (`keyless` uses Firecrawl's free tier) |
+| `BUDGET_MICRO_USD`    | Model spend cap (default 3000000 = US$3)                       |
 
 ## Check it
 
