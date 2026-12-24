@@ -54,7 +54,7 @@ export const misconceptions: Record<
   },
   arithmetic_slip: {
     label: 'Calculation slip',
-    plain: 'The method fits, but one calculation does not balance.',
+    plain: 'One calculation does not balance.',
     dinnerPrompt:
       'Ask your child to read one working line aloud and estimate first: "Should this be more or less than 20?" Estimating before computing catches slips.',
   },
