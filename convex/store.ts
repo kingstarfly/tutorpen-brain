@@ -219,13 +219,14 @@ export const purge = internalMutation({
       await ctx.db.delete('worksheets', w._id);
     }
     // Uploads that never became a worksheet (rejected or abandoned).
-    const files = await ctx.db.system
+    const stale = ctx.db.system
       .query('_storage')
       .withIndex('by_creation_time', (q) =>
         q.lt('_creationTime', Date.now() - 60 * 60 * 1000),
-      )
-      .take(100);
-    for (const file of files) {
+      );
+    let scanned = 0;
+    for await (const file of stale) {
+      if (++scanned > 1000) break;
       const used = await ctx.db
         .query('worksheets')
         .withIndex('by_storage', (q) => q.eq('storageId', file._id))
