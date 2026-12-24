@@ -56,10 +56,9 @@ export function costMicroUsd(
 
 export const DEFAULT_BUDGET_MICRO_USD = 3_000_000;
 
-/** An explicit 0 means "no paid calls"; only a missing or unreadable value falls back to the default. */
+/** An explicit 0 (or less) means "no paid calls"; only a missing or unreadable value falls back to the default. */
 export function budgetMicroUsd(raw: string | undefined): number {
   const value = raw === undefined || raw.trim() === '' ? NaN : Number(raw);
-  return Number.isFinite(value) && value >= 0
-    ? value
-    : DEFAULT_BUDGET_MICRO_USD;
+  if (!Number.isFinite(value)) return DEFAULT_BUDGET_MICRO_USD;
+  return Math.max(0, value);
 }
